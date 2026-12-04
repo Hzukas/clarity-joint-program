@@ -230,12 +230,12 @@
     .top-right { display: flex; align-items: center; gap: 14px; }
     dialog.settings {
       border: 1px solid var(--line); border-radius: 14px; background: var(--panel); color: var(--text);
-      padding: 22px 22px 18px; width: min(420px, calc(100vw - 32px)); box-shadow: 0 30px 80px rgba(0,0,0,.6);
+      padding: 22px 22px 18px; width: min(520px,calc(100vw - 32px)); box-shadow: 0 30px 80px rgba(0,0,0,.6);
     }
     dialog.settings::backdrop { background: rgba(5, 3, 12, .7); }
     dialog.settings h3 { font-family: var(--display); font-weight: 400; text-transform: uppercase; font-size: 1.1rem; margin: 0 0 4px; }
     dialog.settings .hint { color: var(--muted); font-size: .9rem; margin-bottom: 16px; }
-    .cfg-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px 10px; align-items: center; }
+    .cfg-grid { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr;gap: 8px 10px; align-items: center; }
     .cfg-grid .h { font-family: var(--mono); font-size: .62rem; letter-spacing: .14em; text-transform: uppercase; color: var(--dim); }
     .cfg-grid .sku-name { font-weight: 700; font-size: .95rem; }
     .cfg-grid .money input { padding-top: 8px; padding-bottom: 8px; }
@@ -452,7 +452,7 @@
         </button>
         <div class="gearmenu" id="gearMenu" hidden role="dialog" aria-label="Pricing, versions and publishing">
           <b>Pricing</b>
-          <button type="button" id="open-pricing" title="Wholesale per tube at 100% flower and at 100% trim">Price endpoints&hellip;</button>
+          <button type="button" id="open-pricing" title="Wholesale per tube at 100% flower and at 100% trim, and the out-the-door prices">Prices&hellip;</button>
           <b>Page background</b>
           <span class="swatches" id="pageBg">
             <button type="button" class="default" data-page-bg="" title="Default: dark with pink and purple glows"></button>
@@ -610,15 +610,17 @@
       <dialog class="settings" id="settings" aria-labelledby="settings-title">
         <form method="dialog" id="settings-form">
           <h3 id="settings-title">Default pricing</h3>
-          <p class="hint">Wholesale per tube at each end of the blend slider. In between is a straight line.</p>
+          <p class="hint">Wholesale per tube at each end of the blend slider (in between is a straight line), and the out-the-door price. Leave out the door blank for an empty field.</p>
           <div class="cfg-grid">
-            <span class="h"></span><span class="h">100% flower</span><span class="h">100% trim</span>
+            <span class="h"></span><span class="h">100% flower</span><span class="h">100% trim</span><span class="h">Out the door</span>
             <span class="sku-name">2 &times; 0.7g</span>
             <div class="money"><input id="cfg-a-flower" type="number" inputmode="decimal" step="0.01" min="0" required></div>
             <div class="money"><input id="cfg-a-trim" type="number" inputmode="decimal" step="0.01" min="0" required></div>
+            <div class="money"><input id="cfg-a-otd" type="number" inputmode="decimal" step="0.01" min="0"></div>
             <span class="sku-name">2 &times; 1g</span>
             <div class="money"><input id="cfg-b-flower" type="number" inputmode="decimal" step="0.01" min="0" required></div>
             <div class="money"><input id="cfg-b-trim" type="number" inputmode="decimal" step="0.01" min="0" required></div>
+            <div class="money"><input id="cfg-b-otd" type="number" inputmode="decimal" step="0.01" min="0"></div>
           </div>
           <div class="dlg-actions">
             <button type="button" class="dlg-btn link" id="cfg-defaults">Restore built-in</button>
@@ -1009,8 +1011,8 @@
       var blendOut = document.getElementById('blend-out');
       var dlg = document.getElementById('settings');
       var cfgInputs = {
-        a: { flower: document.getElementById('cfg-a-flower'), trim: document.getElementById('cfg-a-trim') },
-        b: { flower: document.getElementById('cfg-b-flower'), trim: document.getElementById('cfg-b-trim') }
+        a: { flower: document.getElementById('cfg-a-flower'), trim: document.getElementById('cfg-a-trim'), otd: document.getElementById('cfg-a-otd') },
+        b: { flower: document.getElementById('cfg-b-flower'), trim: document.getElementById('cfg-b-trim'), otd: document.getElementById('cfg-b-otd') }
       };
 
       function copy(o) { return JSON.parse(JSON.stringify(o)); }
@@ -1102,27 +1104,29 @@
         render(); save();
       });
 
-      // Gear: edit the flower / trim endpoints.
-      function fillDialog(cfg) {
+      // Gear: edit the flower / trim endpoints and the out-the-door prices.
+      function fillDialog(cfg, otd) {
         ['a', 'b'].forEach(function (id) {
           cfgInputs[id].flower.value = cfg[id].flower.toFixed(2);
           cfgInputs[id].trim.value = cfg[id].trim.toFixed(2);
+          cfgInputs[id].otd.value = otd[id];
         });
       }
-      // The gear menu's "Price endpoints" opens this dialog.
+      // The gear menu's "Prices" opens this dialog.
       document.getElementById('open-pricing').addEventListener('click', function () {
-        fillDialog(state.cfg);
+        fillDialog(state.cfg, state.otd);
         if (window.CGCloseGear) window.CGCloseGear();
         if (typeof dlg.showModal === 'function') dlg.showModal(); else dlg.setAttribute('open', '');
       });
       function closeDlg() { if (typeof dlg.close === 'function') dlg.close(); else dlg.removeAttribute('open'); }
       document.getElementById('cfg-cancel').addEventListener('click', closeDlg);
-      document.getElementById('cfg-defaults').addEventListener('click', function () { fillDialog(BUILT_IN); });
+      document.getElementById('cfg-defaults').addEventListener('click', function () { fillDialog(BUILT_IN, { a: '', b: '' }); });
       document.getElementById('settings-form').addEventListener('submit', function (e) {
         e.preventDefault();
         ['a', 'b'].forEach(function (id) {
           state.cfg[id].flower = num(cfgInputs[id].flower.value, state.cfg[id].flower);
           state.cfg[id].trim = num(cfgInputs[id].trim.value, state.cfg[id].trim);
+          state.otd[id] = cfgInputs[id].otd.value.trim();
         });
         state.wh = { a: '', b: '' }; // new endpoints: show the blend price again
         render(); save();

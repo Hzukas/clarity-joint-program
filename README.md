@@ -16,7 +16,7 @@ The title runs across the top, the three "why exclusive" points sit on the left,
 
 The pricing panel is live while presenting. A blend slider sets what's in the joint, from 100% flower down to 100% trim/shake, and wholesale per tube follows it on a straight line between the two endpoint prices: $4.00 flower / $2.00 trim for the 2 x 0.7g, and $6.00 flower / $3.00 trim for the 2 x 1g. Type the store's out-the-door price and gross margin shows as (out the door - wholesale) / out the door.
 
-The gear at the top right (editor mode only, see below) has **Price endpoints…** to change the four endpoint prices. Slider, out-the-door prices, and endpoints are remembered in that browser; Reset puts the slider back to 100% flower and clears the out-the-door prices but keeps the endpoints. The built-in endpoints live in `BUILT_IN` near the bottom of `index.html`.
+The gear at the top right (editor mode only, see below) has **Prices…** to change the four endpoint prices and both out-the-door prices. The wholesale fields on the page also take a typed price; moving the slider puts them back on the blend. Slider, typed prices, and endpoints are remembered in that browser; Reset puts the slider back to 100% flower and clears typed wholesale and out-the-door prices but keeps the endpoints. The built-in endpoints live in `BUILT_IN` near the bottom of `index.html`.
 
 ## Editing the page
 
