@@ -389,6 +389,15 @@
     .slide.notrans { transition: none; }
     /* Full tube, top to bottom: fill the stage height, never crop. */
     .slide img { height: 100%; width: auto; max-width: 100%; object-fit: contain; }
+    /* Click the tube to hold it; click again to let the carousel move on. */
+    .stage.has-slides { cursor: pointer; }
+    .stage:focus-visible { outline: 2px solid var(--pink); outline-offset: 2px; }
+    .hold-tag {
+      position: absolute; top: 10px; right: 10px; z-index: 2; display: none; pointer-events: none;
+      font-family: var(--mono); font-size: .6rem; letter-spacing: .16em; text-transform: uppercase;
+      padding: 4px 9px; border-radius: 999px; background: rgba(0,0,0,.6); color: #fff;
+    }
+    .stage.held .hold-tag { display: block; }
     .stage-empty { color: var(--dim); font-family: var(--mono); font-size: .8rem; letter-spacing: .1em; text-align: center; padding: 20px; margin: 0; }
     .caption { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; min-height: 30px; }
     .caption .name { font-weight: 700; color: var(--tx-ink, var(--s-ink, inherit)); font-size: calc(1rem * var(--ts, 1) * var(--tx-ts, 1)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
@@ -937,7 +946,7 @@
       function next() { go(idx + 1, 'next'); }
       function prev() { go(idx - 1, 'prev'); }
       function start() {
-        if (labels.length < 2) return;
+        if (held || timer || labels.length < 2) return;
         if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
         timer = setInterval(next, INTERVAL);
       }
@@ -956,12 +965,37 @@
         if (e.key === 'ArrowLeft') { prev(); restart(); }
       });
 
-      var x0 = null;
+      // Click (or tap, or Enter/Space) the tube to hold it on screen; again to resume. The arrows, dots and
+      // keys still change tubes while held, and hovering out of the carousel doesn't resume it.
+      var held = false;
+      var holdTag = document.createElement('span');
+      holdTag.className = 'hold-tag';
+      holdTag.textContent = 'Paused';
+      stage.appendChild(holdTag);
+      stage.classList.add('has-slides');
+      stage.tabIndex = 0;
+      stage.setAttribute('role', 'button');
+      function setHeld(on) {
+        held = on;
+        stage.classList.toggle('held', on);
+        stage.setAttribute('aria-pressed', on ? 'true' : 'false');
+        stage.setAttribute('aria-label', on ? 'Tube held. Click to resume the carousel' : 'Click to hold this tube');
+        stage.title = on ? 'Click to resume' : 'Click to pause on this tube';
+        if (on) stop(); else start(); // resume right away, even with the mouse still over the carousel
+      }
+      setHeld(false);
+      stage.addEventListener('click', function () { if (!swiped) setHeld(!held); });
+      stage.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setHeld(!held); }
+      });
+
+      var x0 = null, swiped = false;
       stage.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; }, { passive: true });
       stage.addEventListener('touchend', function (e) {
         if (x0 === null) return;
         var dx = e.changedTouches[0].clientX - x0;
-        if (Math.abs(dx) > 40) { dx < 0 ? next() : prev(); restart(); }
+        swiped = Math.abs(dx) > 40; // a swipe changes tubes; it shouldn't also toggle the hold
+        if (swiped) { dx < 0 ? next() : prev(); restart(); setTimeout(function () { swiped = false; }, 400); }
         x0 = null;
       });
 
