@@ -132,8 +132,6 @@
       background: var(--p-card); border-color: var(--p-line-2); color: var(--tx-ink, var(--p-ink));
     }
     .panel .money input::placeholder { color: var(--p-dim); }
-    .panel .money input[readonly] { background: var(--p-field); color: var(--tx-ink, var(--p-ink)); }
-    .panel .money input[readonly]:focus { border-color: var(--p-line-2); }
     .panel .margin { background: var(--p-field); border-color: var(--p-line); }
     .panel .margin.empty .pct { color: var(--tx-ink, var(--p-dim)); }
     .panel .margin .usd { color: var(--tx-ink, var(--p-muted)); }
@@ -199,8 +197,6 @@
       font-family: var(--mono); font-size: calc(.62rem * var(--ts, 1) * var(--tx-ts, 1)); letter-spacing: .14em; text-transform: uppercase;
     }
     .price-foot button:hover { border-color: var(--pink); color: var(--text); }
-    .money input[readonly] { background: rgba(255,255,255,.04); color: var(--text); cursor: default; }
-    .money input[readonly]:focus { outline: none; border-color: var(--line); }
 
     /* Flower / trim blend slider */
     .blend {
@@ -571,7 +567,7 @@
           <div class="rows">
             <div class="field">
               <label for="a-wh">Wholesale / tube</label>
-              <div class="money"><input id="a-wh" data-k="wh" type="text" readonly value="4.00" aria-live="polite" title="Set by the blend slider; change the endpoints with the gear at top right"></div>
+              <div class="money"><input id="a-wh" data-k="wh" type="number" inputmode="decimal" step="0.01" min="0" value="4.00" title="Set by the blend slider, or type your own; moving the slider or Reset puts it back on the blend"></div>
             </div>
             <div class="field">
               <label for="a-otd">Out the door</label>
@@ -592,7 +588,7 @@
           <div class="rows">
             <div class="field">
               <label for="b-wh">Wholesale / tube</label>
-              <div class="money"><input id="b-wh" data-k="wh" type="text" readonly value="6.00" aria-live="polite" title="Set by the blend slider; change the endpoints with the gear at top right"></div>
+              <div class="money"><input id="b-wh" data-k="wh" type="number" inputmode="decimal" step="0.01" min="0" value="6.00" title="Set by the blend slider, or type your own; moving the slider or Reset puts it back on the blend"></div>
             </div>
             <div class="field">
               <label for="b-otd">Out the door</label>
@@ -606,7 +602,7 @@
         </div>
 
         <div class="price-foot">
-          <span>Wholesale follows the blend. Margin = (out the door &minus; wholesale) &divide; out the door. Edits save on this device.</span>
+          <span>Wholesale follows the blend, or type your own. Margin = (out the door &minus; wholesale) &divide; out the door. Edits save on this device.</span>
           <button type="button" id="reset-prices">Reset</button>
         </div>
       </section>
@@ -1005,7 +1001,8 @@
       var KEY = 'cg-joint-pricing-v2';
       // Built-in endpoints: wholesale per tube at 100% flower and at 100% trim/shake.
       var BUILT_IN = { a: { flower: 4.00, trim: 2.00 }, b: { flower: 6.00, trim: 3.00 } };
-      var state = { cfg: copy(BUILT_IN), blend: 100, otd: { a: '', b: '' } };
+      // wh: a typed wholesale price per SKU ('' = follow the blend slider).
+      var state = { cfg: copy(BUILT_IN), blend: 100, otd: { a: '', b: '' }, wh: { a: '', b: '' } };
 
       var skus = Array.prototype.slice.call(document.querySelectorAll('.sku[data-sku]'));
       var slider = document.getElementById('blend');
@@ -1021,9 +1018,13 @@
       function num(v, fallback) { var n = parseFloat(v); return isFinite(n) && n >= 0 ? n : fallback; }
 
       // Wholesale per tube for a SKU at the current blend: straight line between the trim and flower prices.
-      function wholesale(id) {
+      function blendWholesale(id) {
         var c = state.cfg[id], f = state.blend / 100;
         return c.trim + (c.flower - c.trim) * f;
+      }
+      // A typed price wins over the blend; an empty or invalid entry counts as zero only while typing.
+      function wholesale(id) {
+        return state.wh[id] !== '' ? num(state.wh[id], 0) : blendWholesale(id);
       }
 
       function render() {
@@ -1033,7 +1034,10 @@
         skus.forEach(function (sku) {
           var id = sku.dataset.sku;
           var wh = wholesale(id);
-          sku.querySelector('[data-k="wh"]').value = wh.toFixed(2);
+          var whEl = sku.querySelector('[data-k="wh"]');
+          // Leave a typed value as typed so the cursor doesn't jump; show the blend price otherwise.
+          var shown = state.wh[id] !== '' ? state.wh[id] : wh.toFixed(2);
+          if (whEl.value !== shown) whEl.value = shown;
           var otdEl = sku.querySelector('[data-k="otd"]');
           if (otdEl.value !== state.otd[id]) otdEl.value = state.otd[id];
           var otd = parseFloat(otdEl.value);
@@ -1059,6 +1063,7 @@
               state.cfg[id].trim = num(saved.cfg[id].trim, BUILT_IN[id].trim);
             }
             if (saved.otd && typeof saved.otd[id] === 'string') state.otd[id] = saved.otd[id];
+            if (saved.wh && typeof saved.wh[id] === 'string') state.wh[id] = saved.wh[id];
           });
           var b = parseInt(saved.blend, 10);
           if (b >= 0 && b <= 100) state.blend = b;
@@ -1069,20 +1074,31 @@
         try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
       }
 
+      // Moving the slider puts wholesale back on the blend line.
       slider.addEventListener('input', function () {
         state.blend = parseInt(slider.value, 10) || 0;
+        state.wh = { a: '', b: '' };
         render(); save();
       });
       skus.forEach(function (sku) {
+        var whEl = sku.querySelector('[data-k="wh"]');
+        whEl.addEventListener('input', function () {
+          state.wh[sku.dataset.sku] = whEl.value;
+          render(); save();
+        });
+        // Clearing the field goes back to the blend price once you leave it.
+        whEl.addEventListener('change', function () {
+          if (whEl.value.trim() === '') { state.wh[sku.dataset.sku] = ''; render(); save(); }
+        });
         sku.querySelector('[data-k="otd"]').addEventListener('input', function (e) {
           state.otd[sku.dataset.sku] = e.target.value;
           render(); save();
         });
       });
 
-      // Reset: back to 100% flower, clear out-the-door prices. Keeps the gear's price endpoints.
+      // Reset: back to 100% flower, clear typed wholesale and out-the-door prices. Keeps the gear's price endpoints.
       document.getElementById('reset-prices').addEventListener('click', function () {
-        state.blend = 100; state.otd = { a: '', b: '' };
+        state.blend = 100; state.otd = { a: '', b: '' }; state.wh = { a: '', b: '' };
         render(); save();
       });
 
@@ -1108,6 +1124,7 @@
           state.cfg[id].flower = num(cfgInputs[id].flower.value, state.cfg[id].flower);
           state.cfg[id].trim = num(cfgInputs[id].trim.value, state.cfg[id].trim);
         });
+        state.wh = { a: '', b: '' }; // new endpoints: show the blend price again
         render(); save();
         closeDlg();
       });
