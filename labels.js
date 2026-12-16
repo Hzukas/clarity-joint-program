@@ -22,5 +22,9 @@ window.TUBE_LABELS = [
   { src: "labels/cosmic-crush.png",       name: "Cosmic Crush",                                     bg: "#f1f0f3" },
   { src: "labels/pocket-rockets-1.png",   name: "Pocket Rockets", store: "Black",                   bg: "#fefefe" },
   { src: "labels/mosaic.png",             name: "Mosaic",                                           bg: "#e9e1e3" },
-  { src: "labels/pocket-rockets-3.png",   name: "Pocket Rockets", store: "Cream",                   bg: "#fefefe" }
+  { src: "labels/pocket-rockets-3.png",   name: "Pocket Rockets", store: "Cream",                   bg: "#fefefe" },
+  { src: "labels/foliage-1.png",          name: "Foliage",        store: "Cream",                   bg: "#fefefe" },
+  { src: "labels/foliage-2.png",          name: "Foliage",        store: "Plum",                    bg: "#fefefe" },
+  { src: "labels/foliage-3.png",          name: "Foliage",        store: "Green",                   bg: "#fefefe" },
+  { src: "labels/foliage-4.png",          name: "Foliage",        store: "Gold",                    bg: "#fefefe" }
 ];
